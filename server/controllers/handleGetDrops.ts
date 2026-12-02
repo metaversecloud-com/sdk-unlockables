@@ -39,7 +39,7 @@ export const handleGetDrops = async (req: Request, res: Response) => {
       try {
         accessoryLookup = buildAccessoryLookup(await getCachedInventoryItems({ credentials, forceRefresh }));
       } catch (error) {
-        console.error("Unable to resolve accessory previews", error);
+        errorHandler({ error, functionName: "handleGetDrops", message: "Unable to resolve accessory previews" });
       }
     }
 

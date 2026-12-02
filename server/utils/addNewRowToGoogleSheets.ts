@@ -1,5 +1,6 @@
 import { JWT } from "google-auth-library";
 import sheets from "@googleapis/sheets";
+import { errorHandler } from "./errorHandler.js";
 
 type SSAEvent = {
   identityId: string;
@@ -54,6 +55,6 @@ export const addNewRowToGoogleSheets = async (SSAEvents: SSAEvent[]) => {
       },
     });
   } catch (error) {
-    console.error(JSON.stringify(error));
+    errorHandler({ error, functionName: "addNewRowToGoogleSheets", message: "Error adding row to Google Sheets" });
   }
 };
