@@ -1,5 +1,6 @@
 import { DroppedAssetInterface } from "@rtsdk/topia";
 import { Drop, DropsMap } from "../../types/index.js";
+import { summarizeError } from "../errorHandler.js";
 
 export const STALE_THRESHOLD_DAYS = 90;
 
@@ -67,7 +68,9 @@ export const pruneStaleDrops = async ({
   try {
     await (droppedAsset as any).updateDataObject({ drops: cleanDrops }, { lock: { lockId, releaseLock: true } });
   } catch (error) {
-    console.warn(`pruneStaleDrops: failed to persist deletion of ${prunedIds.length} drop(s)`, error);
+    console.warn(
+      `pruneStaleDrops: failed to persist deletion of ${prunedIds.length} drop(s): ${JSON.stringify(summarizeError(error))}`,
+    );
     return { drops: cleanDrops, prunedIds: [] };
   }
 

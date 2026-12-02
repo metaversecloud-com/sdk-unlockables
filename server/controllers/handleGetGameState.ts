@@ -54,7 +54,7 @@ export const handleGetGameState = async (req: Request, res: Response) => {
         accessoryLookup = buildAccessoryLookup(await getCachedInventoryItems({ credentials, forceRefresh }));
       } catch (error) {
         // A catalog outage shouldn't blank the whole app — cards fall back to the default icon.
-        console.error("Unable to resolve accessory previews", error);
+        errorHandler({ error, functionName: "handleGetGameState", message: "Unable to resolve accessory previews" });
       }
     }
 

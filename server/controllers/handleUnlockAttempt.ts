@@ -95,9 +95,13 @@ export const handleUnlockAttempt = async (req: Request, res: Response) => {
       // reservation counted this attempt, so take it back off; a server-side failure isn't a player attempt.
       await Promise.all([
         rollBackClaimReservation(visitor, assetId, dropId, generation),
-        droppedAsset
-          .incrementDataObjectValue(attemptsPath, -1)
-          .catch((rollbackError: any) => console.error(`Error uncounting attempt for drop ${dropId}`, rollbackError)),
+        droppedAsset.incrementDataObjectValue(attemptsPath, -1).catch((rollbackError: any) =>
+          errorHandler({
+            error: rollbackError,
+            functionName: "handleUnlockAttempt",
+            message: `Error uncounting attempt for drop ${dropId}`,
+          }),
+        ),
       ]);
       throw error;
     }

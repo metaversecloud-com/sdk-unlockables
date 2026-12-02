@@ -1,5 +1,4 @@
 import { Visitor } from "../topiaInit.js";
-import { errorHandler } from "../errorHandler.js";
 import { Credentials } from "../../types/Credentials.js";
 
 export const getVisitor = async (credentials: Credentials) => {
@@ -13,12 +12,8 @@ export const getVisitor = async (credentials: Credentials) => {
     return visitor;
   } catch (error) {
     // Rethrown, not returned: an `{ error }` result would be treated as a non-admin visitor
-    // ("Admin access required") or fail later with an unrelated error.
-    errorHandler({
-      error,
-      functionName: "getVisitor",
-      message: "Error getting visitor",
-    });
+    // ("Admin access required") or fail later with an unrelated error. Not logged here: every
+    // caller logs it once in its own errorHandler.
     throw error;
   }
 };

@@ -1,4 +1,5 @@
 import { Drop } from "../../types/index.js";
+import { errorHandler } from "../errorHandler.js";
 
 export type VisitorClaims = { [dropId: string]: string | null };
 
@@ -34,7 +35,7 @@ export const getVisitorClaims = async (visitor: any, assetId: string): Promise<V
     return (visitor.dataObject?.claims?.[toAssetKey(assetId)] || {}) as VisitorClaims;
   } catch (error) {
     // A missing claim record must never block the app — worst case a claimed drop reappears.
-    console.error("Error reading visitor claims", error);
+    errorHandler({ error, functionName: "getVisitorClaims", message: "Error reading visitor claims" });
     return {};
   }
 };
@@ -48,7 +49,9 @@ export const recordVisitorClaim = async (visitor: any, assetId: string, dropId: 
 
   await visitor
     .updateDataObject({ [`${claimsPath(assetId)}.${dropId}`]: new Date().toISOString() })
-    .catch((error: any) => console.error("Error recording visitor claim", error));
+    .catch((error: any) =>
+      errorHandler({ error, functionName: "recordVisitorClaim", message: "Error recording visitor claim" }),
+    );
 };
 
 /**
@@ -75,12 +78,14 @@ export const rollBackClaimReservation = async (
   dropId: string,
   generation: number,
 ): Promise<void> => {
-  await visitor
-    .updateDataObject({ [`${claimRetriesPath(assetId)}.${dropId}`]: generation + 1 })
-    .catch((error: any) =>
-      // Without this write the player can't retry: the next attempt reuses the held lock and is told it's claimed.
-      console.error(`Error rolling back claim reservation for drop ${dropId} (generation ${generation})`, error),
-    );
+  await visitor.updateDataObject({ [`${claimRetriesPath(assetId)}.${dropId}`]: generation + 1 }).catch((error: any) =>
+    // Without this write the player can't retry: the next attempt reuses the held lock and is told it's claimed.
+    errorHandler({
+      error,
+      functionName: "rollBackClaimReservation",
+      message: `Error rolling back claim reservation for drop ${dropId} (generation ${generation})`,
+    }),
+  );
 };
 
 /**
