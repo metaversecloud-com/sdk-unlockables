@@ -37,20 +37,31 @@ variable "services" {
     it). For each one:
       bucket        S3 bucket the service reads and writes (its S3_BUCKET).
       prod_accounts The prod accounts the service runs in. Each gets this
-                    workspace's own bucket policy there, attached to the ECS
-                    task role "<tenant>-prod-<service>-task" while ECS runs
-                    and to an IRSA role once the account has an EKS cluster.
+                    workspace's own bucket policy there, attached to an IRSA
+                    role once the account has an EKS cluster. The bucket
+                    policy also lets that account's ECS task role
+                    "<tenant>-prod-<service>-task" in while it exists.
       cors_methods  Methods the browser may use on the bucket.
+      cors_max_age  Seconds a browser may cache the CORS preflight (unset: none).
+      public_list   Let anyone list the bucket (anonymous ListBucket). Off by
+                    default; only set it to keep what an old bucket allowed.
+      ecs_service   SDK ECS service name, when it differs from the key. Names
+                    the "<tenant>-prod-<ecs_service>-task" roles that the
+                    bucket policy lets in.
   EOT
   type = map(object({
     bucket        = string
     prod_accounts = set(string)
     cors_methods  = optional(list(string), ["GET"])
+    cors_max_age  = optional(number)
+    public_list   = optional(bool, false)
+    ecs_service   = optional(string)
   }))
   default = {
     unlock0 = {
       bucket        = "sdk-emunlock"
       prod_accounts = ["topia_prod", "stride_prod", "sspace_prod"]
+      public_list   = true # the old bucket allowed anonymous listing
     }
   }
 
@@ -107,23 +118,6 @@ variable "eks_prod" {
   }
 }
 
-variable "ecs_task_roles" {
-  description = <<-EOT
-    Per prod account: attach this workspace's bucket policy to the SDK ECS
-    task roles. Set an account to false and apply BEFORE SDK ECS is removed
-    from it, or deleting the task role fails on this attachment.
-  EOT
-  type = object({
-    topia_prod  = bool
-    stride_prod = bool
-    sspace_prod = bool
-  })
-  default = {
-    topia_prod  = true
-    stride_prod = true
-    sspace_prod = true
-  }
-}
 
 
 variable "developer_role_arns" {

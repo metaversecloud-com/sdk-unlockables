@@ -9,7 +9,11 @@ locals {
 
   # Bucket name -> settings. Services never share a bucket today; if two ever
   # do, this fails on the duplicate key instead of silently picking one.
-  buckets = { for svc, s in var.services : s.bucket => { cors_methods = s.cors_methods } }
+  buckets = { for svc, s in var.services : s.bucket => {
+    cors_methods = s.cors_methods
+    cors_max_age = s.cors_max_age
+    public_list  = s.public_list
+  } }
 
   created_buckets = var.create_buckets ? local.buckets : {}
 
@@ -21,7 +25,7 @@ locals {
   task_roles = {
     for acct in keys(local.tenants) : acct => {
       for svc, s in var.services :
-      svc => "arn:aws:iam::${var.accounts[acct]}:role/${local.tenants[acct]}-prod-${svc}-task"
+      svc => "arn:aws:iam::${var.accounts[acct]}:role/${local.tenants[acct]}-prod-${coalesce(s.ecs_service, svc)}-task"
       if contains(s.prod_accounts, acct)
     }
   }

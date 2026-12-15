@@ -13,15 +13,6 @@ variable "services" {
   type        = map(string)
 }
 
-variable "ecs_task_roles" {
-  description = <<-EOT
-    Attach the policy to the ECS Fargate task roles "<tenant>-prod-<service>-task"
-    (created by infra-terraform). Set to false and apply BEFORE SDK ECS is
-    removed from this account: those roles are created without
-    force_detach_policies, so deleting one fails while this attachment exists.
-  EOT
-  type        = bool
-}
 
 variable "eks" {
   description = "EKS cluster in this account and the apps namespace. null until the account has one: no IRSA roles until then."
