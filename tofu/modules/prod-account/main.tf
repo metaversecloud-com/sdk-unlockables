@@ -25,7 +25,7 @@ resource "aws_iam_policy" "bucket" {
   for_each = var.services
 
   name        = "${var.app_name}-${each.key}-prod-bucket"
-  description = "Bucket access for the ${each.key} pod in ${var.tenant} prod"
+  description = "Bucket access for ${each.key} in ${var.tenant} prod (ECS task and EKS pod)"
   policy      = each.value
 }
 

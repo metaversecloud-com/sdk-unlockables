@@ -42,16 +42,26 @@ variable "services" {
                     policy also lets that account's ECS task role
                     "<tenant>-prod-<service>-task" in while it exists.
       cors_methods  Methods the browser may use on the bucket.
+      cors_max_age  Seconds a browser may cache the CORS preflight (unset: none).
+      public_list   Let anyone list the bucket (anonymous ListBucket). Off by
+                    default; only set it to keep what an old bucket allowed.
+      ecs_service   SDK ECS service name, when it differs from the key. Names
+                    the "<tenant>-prod-<ecs_service>-task" roles that the
+                    bucket policy lets in.
   EOT
   type = map(object({
     bucket        = string
     prod_accounts = set(string)
     cors_methods  = optional(list(string), ["GET"])
+    cors_max_age  = optional(number)
+    public_list   = optional(bool, false)
+    ecs_service   = optional(string)
   }))
   default = {
     unlock0 = {
       bucket        = "sdk-emunlock"
       prod_accounts = ["topia_prod", "stride_prod", "sspace_prod"]
+      public_list   = true # the old bucket allowed anonymous listing
     }
   }
 

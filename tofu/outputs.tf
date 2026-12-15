@@ -5,7 +5,7 @@ output "buckets" {
 
 output "dev_irsa_role_arns" {
   description = "Annotate each dev ServiceAccount with its role: eks.amazonaws.com/role-arn."
-  value       = { for svc, r in aws_iam_role.dev_irsa : svc => r.arn }
+  value       = { for svc, r in aws_iam_role.dev : svc => r.arn }
 }
 
 output "prod_irsa_role_arns" {

@@ -35,14 +35,14 @@ data "aws_iam_policy_document" "bucket_rw" {
 data "aws_iam_policy_document" "bucket" {
   for_each = local.buckets
 
-  # Same public access as the bucket this replaces: the app hands out plain
-  # object URLs, and the old policy also allowed anonymous ListBucket. Kept so
-  # the move changes nothing for clients; dropping ListBucket is a follow-up.
+  # The app hands out plain object URLs, so reads are public. Anonymous
+  # ListBucket only where public_list asks for it (to keep what an old bucket
+  # allowed); otherwise anyone could enumerate the bucket.
   statement {
     sid       = "PublicRead"
     effect    = "Allow"
-    actions   = ["s3:GetObject", "s3:ListBucket"]
-    resources = ["arn:aws:s3:::${each.key}", "arn:aws:s3:::${each.key}/*"]
+    actions   = each.value.public_list ? ["s3:GetObject", "s3:ListBucket"] : ["s3:GetObject"]
+    resources = each.value.public_list ? ["arn:aws:s3:::${each.key}", "arn:aws:s3:::${each.key}/*"] : ["arn:aws:s3:::${each.key}/*"]
 
     principals {
       type        = "*"

@@ -50,7 +50,7 @@ module "sspace_prod" {
 # Annotate the dev ServiceAccount with the dev_irsa_role_arns output or the
 # pod falls back to the node identity and gets AccessDenied on the bucket.
 
-resource "aws_iam_policy" "dev_irsa_bucket" {
+resource "aws_iam_policy" "dev_bucket" {
   provider = aws.dev
   for_each = var.services
 
@@ -59,7 +59,7 @@ resource "aws_iam_policy" "dev_irsa_bucket" {
   policy      = data.aws_iam_policy_document.bucket_rw[each.key].json
 }
 
-resource "aws_iam_role" "dev_irsa" {
+resource "aws_iam_role" "dev" {
   provider = aws.dev
   for_each = var.services
 
@@ -68,10 +68,28 @@ resource "aws_iam_role" "dev_irsa" {
   assume_role_policy = data.aws_iam_policy_document.dev_irsa_assume[each.key].json
 }
 
-resource "aws_iam_role_policy_attachment" "dev_irsa_bucket" {
+resource "aws_iam_role_policy_attachment" "dev_bucket" {
   provider = aws.dev
   for_each = var.services
 
-  role       = aws_iam_role.dev_irsa[each.key].name
-  policy_arn = aws_iam_policy.dev_irsa_bucket[each.key].arn
+  role       = aws_iam_role.dev[each.key].name
+  policy_arn = aws_iam_policy.dev_bucket[each.key].arn
+}
+
+# The dev resources were first applied as dev_irsa / dev_irsa_bucket; renamed
+# so every repo uses the same addresses (older repos keep ECS-era resources at
+# the old ones). Moves only the state: nothing changes in AWS.
+moved {
+  from = aws_iam_role.dev_irsa
+  to   = aws_iam_role.dev
+}
+
+moved {
+  from = aws_iam_policy.dev_irsa_bucket
+  to   = aws_iam_policy.dev_bucket
+}
+
+moved {
+  from = aws_iam_role_policy_attachment.dev_irsa_bucket
+  to   = aws_iam_role_policy_attachment.dev_bucket
 }
