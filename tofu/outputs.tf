@@ -9,11 +9,15 @@ output "dev_irsa_role_arns" {
 }
 
 output "prod_irsa_role_arns" {
-  description = "Annotate each Topia prod ServiceAccount with its role: eks.amazonaws.com/role-arn."
-  value       = { for svc, r in aws_iam_role.prod_irsa : svc => r.arn }
+  description = "Prod account -> service -> IRSA role ARN, for each prod ServiceAccount's eks.amazonaws.com/role-arn."
+  value = {
+    topia_prod  = module.topia_prod.irsa_role_arns
+    stride_prod = module.stride_prod.irsa_role_arns
+    sspace_prod = module.sspace_prod.irsa_role_arns
+  }
 }
 
-output "ecs_task_role_arns" {
-  description = "Prod ECS task roles granted access, by account."
-  value       = local.task_roles
+output "bucket_policy_principals" {
+  description = "Roles from other accounts that each bucket policy lets in (ECS task roles, dev IRSA, legacy, developers)."
+  value       = local.bucket_foreign_principals
 }

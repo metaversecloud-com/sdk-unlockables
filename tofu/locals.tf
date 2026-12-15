@@ -16,8 +16,8 @@ locals {
   bucket_arns = { for svc, s in var.services : svc => "arn:aws:s3:::${s.bucket}" }
 
   # Fargate task roles created by infra-terraform's ecs module, named by the
-  # cloudposse label there: "<tenant>-<environment>-<service>-task". Matched by
-  # name, not looked up: those roles belong to the infra-terraform workspaces.
+  # cloudposse label there: "<tenant>-<environment>-<service>-task". Matched
+  # by name, not looked up: those roles belong to infra-terraform.
   task_roles = {
     for acct in keys(local.tenants) : acct => {
       for svc, s in var.services :
@@ -26,18 +26,30 @@ locals {
     }
   }
 
-  # Same names infra-terraform's aws/iam_sdk_apps_irsa.tf used, so the roles
-  # that already exist are imported rather than recreated (imports.tf).
-  dev_irsa_role_names  = { for svc in keys(var.services) : svc => "sdk-apps-dev-${svc}-irsa" }
-  prod_irsa_role_names = { for svc in keys(var.services) : svc => "sdk-apps-prod-${svc}-irsa" }
+  # Names of this workspace's own, never the ones infra-terraform used
+  # (sdk-apps-<env>-<svc>-irsa, PL-*Bucket_policy). Both sets exist side by
+  # side: retiring SDK ECS and its infra-terraform roles breaks nothing here.
+  dev_irsa_role_names = { for svc in keys(var.services) : svc => "${var.app_name}-${svc}-dev-irsa" }
+
+  # Services per prod account, with the identity policy each one gets there.
+  prod_services = {
+    for acct in keys(local.tenants) : acct => {
+      for svc, s in var.services : svc => data.aws_iam_policy_document.bucket_rw[svc].json
+      if contains(s.prod_accounts, acct)
+    }
+  }
 
   # Principals from OTHER accounts that need a bucket-policy statement. Inside
   # topia-sdk-prod an identity policy is enough, so its task and IRSA roles are
-  # absent on purpose.
+  # absent on purpose. Stride and SchoolSpace IRSA roles are listed before
+  # they exist (aws:PrincipalArn tolerates that), so a cluster added there
+  # later needs no bucket change.
   bucket_foreign_principals = {
     for svc, s in var.services : s.bucket => concat(
       [for acct in ["stride_prod", "sspace_prod"] : local.task_roles[acct][svc] if contains(s.prod_accounts, acct)],
+      [for acct in ["stride_prod", "sspace_prod"] : "arn:aws:iam::${var.accounts[acct]}:role/${var.app_name}-${svc}-prod-irsa" if contains(s.prod_accounts, acct)],
       ["arn:aws:iam::${var.accounts.dev}:role/${local.dev_irsa_role_names[svc]}"],
+      var.legacy_principal_arns,
       var.developer_role_arns,
     )
   }
@@ -45,8 +57,6 @@ locals {
   dev_oidc_host         = replace(data.aws_eks_cluster.dev.identity[0].oidc[0].issuer, "https://", "")
   dev_oidc_provider_arn = "arn:aws:iam::${var.accounts.dev}:oidc-provider/${local.dev_oidc_host}"
 
-  prod_oidc_host         = replace(data.aws_eks_cluster.prod.identity[0].oidc[0].issuer, "https://", "")
-  prod_oidc_provider_arn = "arn:aws:iam::${var.accounts.topia_prod}:oidc-provider/${local.prod_oidc_host}"
 
   tags = {
     App       = var.app_name

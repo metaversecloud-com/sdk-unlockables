@@ -36,8 +36,10 @@ variable "services" {
     ("<service_name><instance index>", as infra-terraform's ecs module builds
     it). For each one:
       bucket        S3 bucket the service reads and writes (its S3_BUCKET).
-      prod_accounts The prod accounts whose ECS Fargate task role
-                    "<tenant>-prod-<service>-task" exists and gets the grant.
+      prod_accounts The prod accounts the service runs in. Each gets this
+                    workspace's own bucket policy there, attached to the ECS
+                    task role "<tenant>-prod-<service>-task" while ECS runs
+                    and to an IRSA role once the account has an EKS cluster.
       cors_methods  Methods the browser may use on the bucket.
   EOT
   type = map(object({
@@ -89,30 +91,54 @@ variable "eks_dev" {
 }
 
 variable "eks_prod" {
-  description = "Topia prod EKS cluster (topia-sdk-prod account) and namespace. Same shape as eks_dev."
+  description = <<-EOT
+    EKS cluster per prod account and the namespace the app pods run in, or
+    null while the account has none. IRSA roles are created only where a
+    cluster is set; the bucket policy already lets their future ARNs in, so
+    adding a cluster later needs no bucket change.
+  EOT
   type = object({
-    cluster_name = string
-    namespace    = string
+    topia_prod  = optional(object({ cluster_name = string, namespace = string }))
+    stride_prod = optional(object({ cluster_name = string, namespace = string }))
+    sspace_prod = optional(object({ cluster_name = string, namespace = string }))
   })
   default = {
-    cluster_name = "topia-prod-sdk"
-    namespace    = "sdk-apps-prod"
+    topia_prod = { cluster_name = "topia-prod-sdk", namespace = "sdk-apps-prod" }
   }
 }
 
-variable "topia_prod_ecs" {
+variable "ecs_task_roles" {
   description = <<-EOT
-    Keep the bucket grant on the Topia prod ECS task roles. Set to false and
-    apply BEFORE the ECS services are removed from infra-terraform: the task
-    roles are created without force_detach_policies, so deleting one fails
-    while this workspace still has a policy attached to it.
+    Per prod account: attach this workspace's bucket policy to the SDK ECS
+    task roles. Set an account to false and apply BEFORE SDK ECS is removed
+    from it, or deleting the task role fails on this attachment.
   EOT
-  type        = bool
-  default     = true
+  type = object({
+    topia_prod  = bool
+    stride_prod = bool
+    sspace_prod = bool
+  })
+  default = {
+    topia_prod  = true
+    stride_prod = true
+    sspace_prod = true
+  }
 }
+
 
 variable "developer_role_arns" {
   description = "Human/CI roles allowed to seed objects by hand, as the old bucket policies granted. Empty to drop the grant."
   type        = list(string)
   default     = ["arn:aws:iam::471112828260:role/DevS3Access"]
+}
+
+variable "legacy_principal_arns" {
+  description = <<-EOT
+    Roles infra-terraform created before this workspace existed and that pods
+    still assume until their ServiceAccounts point at the roles created here.
+    Only the dev ones need a bucket-policy grant: the topia-prod-sdk ones are
+    in the bucket's own account. Empty this once the ServiceAccounts move.
+  EOT
+  type        = list(string)
+  default     = []
 }

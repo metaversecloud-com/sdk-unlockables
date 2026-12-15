@@ -6,10 +6,6 @@ data "aws_eks_cluster" "dev" {
   name     = var.eks_dev.cluster_name
 }
 
-data "aws_eks_cluster" "prod" {
-  name = var.eks_prod.cluster_name
-}
-
 # Identity-side grant, attached to every principal that runs a service.
 # Cross-account S3 needs BOTH this and a matching bucket-policy statement; in
 # the bucket's own account this alone is enough.
@@ -103,32 +99,6 @@ data "aws_iam_policy_document" "dev_irsa_assume" {
     condition {
       test     = "StringEquals"
       variable = "${local.dev_oidc_host}:aud"
-      values   = ["sts.amazonaws.com"]
-    }
-  }
-}
-
-data "aws_iam_policy_document" "prod_irsa_assume" {
-  for_each = var.services
-
-  statement {
-    effect  = "Allow"
-    actions = ["sts:AssumeRoleWithWebIdentity"]
-
-    principals {
-      type        = "Federated"
-      identifiers = [local.prod_oidc_provider_arn]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "${local.prod_oidc_host}:sub"
-      values   = ["system:serviceaccount:${var.eks_prod.namespace}:${each.key}-sa"]
-    }
-
-    condition {
-      test     = "StringEquals"
-      variable = "${local.prod_oidc_host}:aud"
       values   = ["sts.amazonaws.com"]
     }
   }
