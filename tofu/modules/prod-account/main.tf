@@ -2,6 +2,11 @@
 # once per account, each with that account's provider; the bucket itself (in
 # topia-sdk-prod) lets these principals in through its bucket policy.
 #
+# Nothing here touches SDK ECS. The ECS task roles keep their access from
+# infra-terraform (PL-*Bucket_policy, plus a bucket-policy statement naming
+# them) for as long as they exist; this module only adds the EKS side, so it
+# applies the same whether a service still runs on ECS or not.
+#
 # Every name is this workspace's own ("<repo>-<svc>-prod-..."), never the
 # infra-terraform ones (PL-*Bucket_policy, sdk-apps-prod-<svc>-irsa), so both
 # sets overlap and retiring SDK ECS breaks nothing here.
@@ -20,17 +25,8 @@ resource "aws_iam_policy" "bucket" {
   for_each = var.services
 
   name        = "${var.app_name}-${each.key}-prod-bucket"
-  description = "Bucket access for ${each.key} in ${var.tenant} prod (ECS task and EKS pod)"
+  description = "Bucket access for the ${each.key} pod in ${var.tenant} prod"
   policy      = each.value
-}
-
-# ── ECS Fargate (while SDK ECS runs in this account) ─────────────────────────
-
-resource "aws_iam_role_policy_attachment" "ecs_task" {
-  for_each = var.ecs_task_roles ? var.services : {}
-
-  role       = "${var.tenant}-prod-${each.key}-task"
-  policy_arn = aws_iam_policy.bucket[each.key].arn
 }
 
 # ── EKS IRSA (once the account has a cluster) ────────────────────────────────

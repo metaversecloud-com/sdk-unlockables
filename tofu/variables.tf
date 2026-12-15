@@ -37,9 +37,10 @@ variable "services" {
     it). For each one:
       bucket        S3 bucket the service reads and writes (its S3_BUCKET).
       prod_accounts The prod accounts the service runs in. Each gets this
-                    workspace's own bucket policy there, attached to the ECS
-                    task role "<tenant>-prod-<service>-task" while ECS runs
-                    and to an IRSA role once the account has an EKS cluster.
+                    workspace's own bucket policy there, attached to an IRSA
+                    role once the account has an EKS cluster. The bucket
+                    policy also lets that account's ECS task role
+                    "<tenant>-prod-<service>-task" in while it exists.
       cors_methods  Methods the browser may use on the bucket.
   EOT
   type = map(object({
@@ -107,23 +108,6 @@ variable "eks_prod" {
   }
 }
 
-variable "ecs_task_roles" {
-  description = <<-EOT
-    Per prod account: attach this workspace's bucket policy to the SDK ECS
-    task roles. Set an account to false and apply BEFORE SDK ECS is removed
-    from it, or deleting the task role fails on this attachment.
-  EOT
-  type = object({
-    topia_prod  = bool
-    stride_prod = bool
-    sspace_prod = bool
-  })
-  default = {
-    topia_prod  = true
-    stride_prod = true
-    sspace_prod = true
-  }
-}
 
 
 variable "developer_role_arns" {
