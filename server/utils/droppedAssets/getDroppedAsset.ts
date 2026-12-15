@@ -1,5 +1,4 @@
 import { Credentials, IDroppedAsset } from "../../types/index.js";
-import { errorHandler } from "../errorHandler.js";
 import { DroppedAsset } from "../topiaInit.js";
 import { initializeDroppedAssetDataObject } from "./initializeDroppedAssetDataObject.js";
 
@@ -16,11 +15,7 @@ export const getDroppedAsset = async (credentials: Credentials): Promise<IDroppe
 
     return droppedAsset;
   } catch (error) {
-    errorHandler({
-      error,
-      functionName: "getDroppedAsset",
-      message: "Error getting dropped asset",
-    });
+    // Not logged here: every caller logs it once in its own errorHandler.
     throw error;
   }
 };

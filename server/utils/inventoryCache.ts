@@ -1,5 +1,6 @@
 import { Credentials } from "../types/Credentials.js";
 import { Ecosystem } from "./topiaInit.js";
+import { summarizeError } from "./errorHandler.js";
 
 interface CachedInventory {
   items: any[];
@@ -66,7 +67,7 @@ export const getCachedInventoryItems = async ({
   } catch (error) {
     // If fetch fails but we have stale cache, return it as fallback
     if (inventoryCache !== null) {
-      console.warn("Failed to fetch fresh inventory, using stale cache", error);
+      console.warn(`Failed to fetch fresh inventory, using stale cache: ${JSON.stringify(summarizeError(error))}`);
       return inventoryCache.items;
     }
 

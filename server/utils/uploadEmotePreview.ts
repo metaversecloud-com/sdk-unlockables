@@ -1,4 +1,5 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { errorHandler } from "./errorHandler.js";
 
 /**
  * Mirror an emote's preview PNG into our own bucket so the card doesn't depend on the source URL
@@ -24,7 +25,7 @@ export const uploadEmotePreview = async ({ name, previewUrl }: { name: string; p
 
     return `https://${bucketName}.s3.us-east-1.amazonaws.com/${key}`;
   } catch (error) {
-    console.error("Error uploading emote preview:", error);
+    errorHandler({ error, functionName: "uploadEmotePreview", message: "Error uploading emote preview" });
     return previewUrl;
   }
 };
