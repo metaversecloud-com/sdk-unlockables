@@ -58,6 +58,7 @@ resource "aws_s3_bucket_cors_configuration" "app" {
     allowed_methods = each.value.cors_methods
     allowed_origins = ["*"]
     expose_headers  = ["Access-Control-Allow-Origin"]
+    max_age_seconds = each.value.cors_max_age
   }
 }
 

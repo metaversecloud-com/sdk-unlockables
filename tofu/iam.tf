@@ -7,18 +7,18 @@
 # ── Prod: one call per account, each with that account's provider ──────────
 #
 # Policy "<repo>-<svc>-prod-bucket" in every account the service runs in,
-# attached to the ECS task role while ECS runs (var.ecs_task_roles) and to an
-# IRSA role "<repo>-<svc>-prod-irsa" where the account has a cluster
-# (var.eks_prod). Annotate prod ServiceAccounts with prod_irsa_role_arns.
+# attached to an IRSA role "<repo>-<svc>-prod-irsa" where the account has a
+# cluster (var.eks_prod). Annotate prod ServiceAccounts with prod_irsa_role_arns.
+# SDK ECS is not touched: its task roles keep infra-terraform's
+# PL-*Bucket_policy, and the bucket policy lets them in.
 
 module "topia_prod" {
   source = "./modules/prod-account"
 
-  app_name       = var.app_name
-  tenant         = local.tenants.topia_prod
-  services       = local.prod_services.topia_prod
-  ecs_task_roles = var.ecs_task_roles.topia_prod
-  eks            = var.eks_prod.topia_prod
+  app_name = var.app_name
+  tenant   = local.tenants.topia_prod
+  services = local.prod_services.topia_prod
+  eks      = var.eks_prod.topia_prod
 }
 
 module "stride_prod" {
@@ -27,11 +27,10 @@ module "stride_prod" {
     aws = aws.stride_prod
   }
 
-  app_name       = var.app_name
-  tenant         = local.tenants.stride_prod
-  services       = local.prod_services.stride_prod
-  ecs_task_roles = var.ecs_task_roles.stride_prod
-  eks            = var.eks_prod.stride_prod
+  app_name = var.app_name
+  tenant   = local.tenants.stride_prod
+  services = local.prod_services.stride_prod
+  eks      = var.eks_prod.stride_prod
 }
 
 module "sspace_prod" {
@@ -40,11 +39,10 @@ module "sspace_prod" {
     aws = aws.sspace_prod
   }
 
-  app_name       = var.app_name
-  tenant         = local.tenants.sspace_prod
-  services       = local.prod_services.sspace_prod
-  ecs_task_roles = var.ecs_task_roles.sspace_prod
-  eks            = var.eks_prod.sspace_prod
+  app_name = var.app_name
+  tenant   = local.tenants.sspace_prod
+  services = local.prod_services.sspace_prod
+  eks      = var.eks_prod.sspace_prod
 }
 
 # ── Dev: EKS IRSA ────────────────────────────────────────────────────────────
@@ -52,7 +50,7 @@ module "sspace_prod" {
 # Annotate the dev ServiceAccount with the dev_irsa_role_arns output or the
 # pod falls back to the node identity and gets AccessDenied on the bucket.
 
-resource "aws_iam_policy" "dev_irsa_bucket" {
+resource "aws_iam_policy" "dev_bucket" {
   provider = aws.dev
   for_each = var.services
 
@@ -61,7 +59,7 @@ resource "aws_iam_policy" "dev_irsa_bucket" {
   policy      = data.aws_iam_policy_document.bucket_rw[each.key].json
 }
 
-resource "aws_iam_role" "dev_irsa" {
+resource "aws_iam_role" "dev" {
   provider = aws.dev
   for_each = var.services
 
@@ -70,10 +68,28 @@ resource "aws_iam_role" "dev_irsa" {
   assume_role_policy = data.aws_iam_policy_document.dev_irsa_assume[each.key].json
 }
 
-resource "aws_iam_role_policy_attachment" "dev_irsa_bucket" {
+resource "aws_iam_role_policy_attachment" "dev_bucket" {
   provider = aws.dev
   for_each = var.services
 
-  role       = aws_iam_role.dev_irsa[each.key].name
-  policy_arn = aws_iam_policy.dev_irsa_bucket[each.key].arn
+  role       = aws_iam_role.dev[each.key].name
+  policy_arn = aws_iam_policy.dev_bucket[each.key].arn
+}
+
+# The dev resources were first applied as dev_irsa / dev_irsa_bucket; renamed
+# so every repo uses the same addresses (older repos keep ECS-era resources at
+# the old ones). Moves only the state: nothing changes in AWS.
+moved {
+  from = aws_iam_role.dev_irsa
+  to   = aws_iam_role.dev
+}
+
+moved {
+  from = aws_iam_policy.dev_irsa_bucket
+  to   = aws_iam_policy.dev_bucket
+}
+
+moved {
+  from = aws_iam_role_policy_attachment.dev_irsa_bucket
+  to   = aws_iam_role_policy_attachment.dev_bucket
 }

@@ -29,9 +29,12 @@ removing infra-terraform's set later breaks nothing here.
 
 Every prod account the app runs in (Topia, Stride, SchoolSpace) gets the same
 set from `modules/prod-account`: a `<repo>-<svc>-prod-bucket` policy, attached
-to the ECS task role while SDK ECS runs there (`ecs_task_roles`) and to a
-`<repo>-<svc>-prod-irsa` role once the account has an EKS cluster
+to a `<repo>-<svc>-prod-irsa` role once the account has an EKS cluster
 (`eks_prod`). Only topia-prod-sdk exists today.
+
+SDK ECS is not touched. Its task roles keep `PL-*Bucket_policy` from
+infra-terraform and are let in by the bucket policy, so this applies the same
+whether a service still runs on ECS or has already left it.
 
 Cross-account access needs a grant on both sides: an identity policy on the
 principal *and* the bucket policy's `CrossAccountReadWrite` statement. The
@@ -39,9 +42,6 @@ bucket policy names the Stride and SchoolSpace task roles and IRSA roles
 (the latter before they exist), the dev IRSA roles (new and legacy) and the
 developer role by `aws:PrincipalArn`, so a role that does not exist yet, or
 is later deleted, does not invalidate it.
-
-Before SDK ECS is removed from an account, set that account to `false` in
-`ecs_task_roles` and apply, or deleting the task role fails on the attachment.
 
 ## How four accounts work from one workspace
 
